@@ -1,5 +1,7 @@
 package org.fossifymigration.baizhu.gallery.extensions
 
+import android.widget.TextView
+import androidx.lifecycle.Lifecycle
 import org.fossify.commons.activities.BaseSimpleActivity
 import org.fossify.commons.dialogs.ConfirmationDialog
 import org.fossify.commons.extensions.handleHiddenFolderPasswordProtection
@@ -18,6 +20,24 @@ fun BaseSimpleActivity.toggleHiddenOnly(onChanged: () -> Unit) {
             onChanged()
         }
     }
+}
+
+internal fun BaseSimpleActivity.showHiddenOnlyAccessNotice(
+    message: TextView, action: TextView, onGranted: () -> Unit
+): Boolean {
+    val state = getHiddenMediaState()
+    if (!state.onlyHidden || (state.showHidden && state.hasStorageAccess)) return false
+    message.setText(R.string.hidden_only_access_needed)
+    action.setText(R.string.unlock_hidden_items)
+    action.setOnClickListener {
+        withHiddenMediaAuthorization { needsTemporaryAccess ->
+            if (config.filterHiddenOnly) {
+                if (needsTemporaryAccess) config.enableHiddenOnlyWithTemporaryAccess()
+                onGranted()
+            }
+        }
+    }
+    return true
 }
 
 fun BaseSimpleActivity.toggleOtherHidden(onChanged: () -> Unit) {
@@ -49,7 +69,9 @@ private fun BaseSimpleActivity.withHiddenMediaAuthorization(onGranted: (needsTem
     } else {
         handleHiddenFolderPasswordProtection {
             // Authentication is asynchronous; storage access can change while it is open.
-            if (isFinishing || isDestroyed) return@handleHiddenFolderPasswordProtection
+            if (isFinishing || !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                return@handleHiddenFolderPasswordProtection
+            }
             if (isRPlus() && !isExternalStorageManager()) {
                 GrantAllFilesDialog(this)
             } else {

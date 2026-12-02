@@ -22,8 +22,6 @@ import java.util.Locale
 
 class Config(context: Context) : BaseConfig(context) {
     companion object {
-        private const val TEMPORARY_HIDDEN_ONLY = "temporary_hidden_only"
-
         // Config instances share the same preferences, so the lock must also be shared.
         private val hiddenRegistryLock = Any()
         // One immutable snapshot, shared by Config instances. Never retain a preferences-owned set.
@@ -208,25 +206,28 @@ class Config(context: Context) : BaseConfig(context) {
         set(wasShown) = prefs.edit().putBoolean(HIDE_FOLDER_TOOLTIP_SHOWN, wasShown).apply()
 
     val shouldShowHidden: Boolean
-        get() = shouldRevealHiddenMedia(showHiddenMedia, temporaryShowHidden, filterHiddenOnly, temporaryHiddenOnly)
-
-    private val temporaryShowHidden: Boolean
-        get() = prefs.getBoolean(TEMPORARILY_SHOW_HIDDEN, false)
-
-    private val temporaryHiddenOnly: Boolean
-        get() = prefs.getBoolean(TEMPORARY_HIDDEN_ONLY, false)
+        get() {
+            val access = hiddenAccessSession.current()
+            return shouldRevealHiddenMedia(
+                showHiddenMedia, access == TemporaryHiddenAccess.ALL,
+                filterHiddenOnly, access == TemporaryHiddenAccess.HIDDEN_ONLY
+            )
+        }
 
     var showHiddenMedia: Boolean
         get() = prefs.getBoolean(SHOW_HIDDEN_MEDIA, false)
         set(showHiddenFolders) = prefs.edit().putBoolean(SHOW_HIDDEN_MEDIA, showHiddenFolders).apply()
 
-    // Includes scoped access for the existing Stop showing hidden control and expiry handlers.
+    // Includes scoped access for the existing Stop showing hidden control.
     var temporarilyShowHidden: Boolean
-        get() = temporaryShowHidden || temporaryHiddenOnly
-        set(value) = prefs.edit().putBoolean(TEMPORARILY_SHOW_HIDDEN, value).remove(TEMPORARY_HIDDEN_ONLY).apply()
+        get() = hiddenAccessSession.current() != TemporaryHiddenAccess.NONE
+        set(value) {
+            if (value) hiddenAccessSession.grant(TemporaryHiddenAccess.ALL) else hiddenAccessSession.clear()
+        }
 
     fun enableHiddenOnlyWithTemporaryAccess() {
-        prefs.edit().putBoolean(FILTER_HIDDEN_ONLY, true).putBoolean(TEMPORARY_HIDDEN_ONLY, true).apply()
+        filterHiddenOnly = true
+        hiddenAccessSession.grant(TemporaryHiddenAccess.HIDDEN_ONLY)
     }
 
     var temporarilyShowExcluded: Boolean
@@ -394,9 +395,8 @@ class Config(context: Context) : BaseConfig(context) {
     var filterHiddenOnly: Boolean
         get() = prefs.getBoolean(FILTER_HIDDEN_ONLY, false)
         set(value) {
-            val edit = prefs.edit().putBoolean(FILTER_HIDDEN_ONLY, value)
-            if (!value) edit.remove(TEMPORARY_HIDDEN_ONLY)
-            edit.apply()
+            if (!value) hiddenAccessSession.clear(hiddenOnly = true)
+            prefs.edit().putBoolean(FILTER_HIDDEN_ONLY, value).apply()
         }
 
     var dirColumnCnt: Int

@@ -19,6 +19,6 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-kotlinc "$helper_dir/HiddenMediaState.kt" "$helper_dir/HiddenMediaFilter.kt" \
-    "$script_dir/HiddenRefreshTest.kt" -include-runtime -d "$work_dir/tests.jar"
+kotlinc "$helper_dir/HiddenMediaState.kt" "$helper_dir/HiddenMediaFilter.kt" "$helper_dir/HiddenAccessSession.kt" \
+    "$script_dir/HiddenRefreshTest.kt" "$script_dir/HiddenAccessSessionTest.kt" -include-runtime -d "$work_dir/tests.jar"
 java -jar "$work_dir/tests.jar"

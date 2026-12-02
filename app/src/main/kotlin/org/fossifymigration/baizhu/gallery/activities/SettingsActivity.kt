@@ -402,6 +402,7 @@ class SettingsActivity : SimpleActivity() {
                     val hasPasswordProtection = config.isHiddenPasswordProtectionOn
                     binding.settingsHiddenItemPasswordProtection.isChecked = !hasPasswordProtection
                     config.isHiddenPasswordProtectionOn = !hasPasswordProtection
+                    config.temporarilyShowHidden = false
                     config.hiddenPasswordHash = if (hasPasswordProtection) "" else hash
                     config.hiddenProtectionType = type
 

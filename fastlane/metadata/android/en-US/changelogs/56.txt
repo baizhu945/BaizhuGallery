@@ -1,0 +1,1 @@
+Fixed Hidden only losing GIFs after opening the viewer or switching screens. Temporary hidden access now expires only after five minutes in the background or when Gallery restarts. Unlock hidden items restores the view without resetting its filters.

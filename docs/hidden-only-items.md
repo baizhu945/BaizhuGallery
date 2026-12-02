@@ -42,19 +42,23 @@ media, that temporary authorization applies only while **Hidden only** is active
 Cancelling either prompt does not enable the filter. Storage access is checked again after
 asynchronous authentication.
 
-The filter preference persists like the existing media-type filter, but it is
-**not authorization**. A cold launch or expired temporary session can leave a
-checked, empty hidden-only view. Use **Temporarily show hidden** to unlock it
-again, or uncheck **Hidden only** to return to normal browsing.
-**Stop showing hidden** also clears the hidden-only filter. Turning off the
-filter immediately drops its own temporary authorization and refreshes the list;
-it does not change a separately enabled **Show hidden** setting or an explicitly
-authorized **Temporarily show hidden** session. Old temporary sessions from
-1.15.0 retain their existing stop/expiry behavior.
+The filter and file types are saved, but **a checked filter is not authorization**.
+Temporary access belongs to the running app, not any one Activity. Opening a GIF,
+switching between albums and all photos, or briefly switching apps does not revoke
+it. It expires after five minutes with no Gallery Activity started or when the
+process ends. If the saved filter is still checked after expiry, choose **Unlock
+hidden items** to reauthorize without changing the file types or enabling Other
+hidden.
 
-This feature does not encrypt or secure the underlying files. Explicit external
-Android `ACTION_VIEW` requests can still display their requested target; while
-hidden-only browsing is active, that external viewer does not load siblings.
+**Stop showing hidden** also clears the hidden-only filter. Turning off just the
+filter drops its own temporary authorization and refreshes the list; it does not
+change a separately enabled **Show hidden** setting or an explicitly authorized
+**Temporarily show hidden** session.
+
+This feature does not encrypt or secure the underlying files. Explicit Android
+viewer requests remain scoped to their target and neither grant nor revoke the
+hidden-browsing session. The existing authorization checks for entering hidden
+browsing remain in effect.
 
 ## Implementation map
 

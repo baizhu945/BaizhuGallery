@@ -85,7 +85,6 @@ import org.fossify.commons.extensions.updateBrightness
 import org.fossify.commons.extensions.viewBinding
 import org.fossify.commons.helpers.FAVORITES
 import org.fossify.commons.helpers.IS_FROM_GALLERY
-import org.fossify.commons.helpers.NOMEDIA
 import org.fossify.commons.helpers.REAL_FILE_PATH
 import org.fossify.commons.helpers.REQUEST_EDIT_IMAGE
 import org.fossify.commons.helpers.REQUEST_SET_AS
@@ -310,10 +309,6 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
         mPagerWork.cancel()
         mOrientationWork.cancel()
         ColorModeHelper.resetColorMode(this)
-
-        if (intent.extras?.containsKey(IS_VIEW_INTENT) == true) {
-            config.temporarilyShowHidden = false
-        }
 
         if (config.isThirdPartyIntent) {
             config.isThirdPartyIntent = false
@@ -542,8 +537,6 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
             val portraitPath = getPortraitPath()
             val portraitNames = if (portraitPath.isEmpty()) null else File(portraitPath).parentFile?.list()?.toHashSet()
             val allowed = matchesViewerFilter(mPath)
-            val needsShowHidden = intent.extras?.containsKey(IS_VIEW_INTENT) == true &&
-                !config.filterHiddenOnly && isShowHiddenFlagNeeded()
             runOnUiThread {
                 if (generation != mPagerGeneration || state != hiddenFilterState() || isDestroyed) return@runOnUiThread
                 if (!allowed) {
@@ -551,18 +544,18 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
                     finish()
                 } else {
                     mPortraitNames = portraitNames
-                    initContinuePrepared(needsShowHidden)
+                    initContinuePrepared()
                 }
             }
         }
     }
 
-    private fun initContinuePrepared(needsShowHidden: Boolean) {
+    private fun initContinuePrepared() {
         mIsViewerInitialized = true
-        if (intent.action == Intent.ACTION_VIEW) {
+        if (isExplicitViewTarget()) {
             mMediaFiles = mMediaFiles.filterTo(ArrayList()) { it.path == mPath }
         }
-        configureExternalViewerPolicy(needsShowHidden)
+        if (intent.getBooleanExtra(IS_VIEW_INTENT, false)) config.isThirdPartyIntent = true
 
         mRequestedHiddenMediaState = hiddenFilterState()
         val isShowingFavorites = intent.getBooleanExtra(SHOW_FAVORITES, false)
@@ -602,12 +595,6 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
         }
 
         cacheCameraReviewMedia()
-    }
-
-    private fun configureExternalViewerPolicy(needsShowHidden: Boolean) {
-        if (intent.extras?.containsKey(IS_VIEW_INTENT) != true) return
-        if (needsShowHidden && !config.isHiddenPasswordProtectionOn) config.temporarilyShowHidden = true
-        config.isThirdPartyIntent = true
     }
 
     private fun showInitialViewerTarget() {
@@ -1004,27 +991,6 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
     private fun getCurrentPhotoFragment() = getCurrentFragment() as? PhotoFragment
 
     private fun getPortraitPath() = intent.getStringExtra(PORTRAIT_PATH) ?: ""
-
-    private fun isShowHiddenFlagNeeded(): Boolean {
-        val file = File(mPath)
-        if (file.isHidden) {
-            return true
-        }
-
-        var parent = file.parentFile ?: return false
-        while (true) {
-            if (parent.isHidden || parent.list()?.any { it.startsWith(NOMEDIA) } == true) {
-                return true
-            }
-
-            if (parent.absolutePath == "/") {
-                break
-            }
-            parent = parent.parentFile ?: return false
-        }
-
-        return false
-    }
 
     private fun getCurrentFragment() = (binding.viewPager.adapter as? MyPagerAdapter)?.getCurrentFragment(binding.viewPager.currentItem)
 
@@ -1424,10 +1390,13 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
 
     private fun hiddenFilterState() = getHiddenMediaState()
 
+    private fun isExplicitViewTarget() =
+        intent.action == Intent.ACTION_VIEW || intent.getBooleanExtra(IS_VIEW_INTENT, false)
+
     private fun matchesViewerFilter(path: String, hiddenFilter: HiddenMediaFilter = getHiddenMediaFilter()): Boolean {
-        // An explicit external view is limited to its requested target, never its siblings.
-        if (intent.action == Intent.ACTION_VIEW) {
-            return path == mPath
+        // Explicit views neither need nor mutate the shared authorization for hidden browsing.
+        if (isExplicitViewTarget()) {
+            return path == mPath && (intent.action == Intent.ACTION_VIEW || hiddenFilter.matches(path))
         }
         return hiddenFilter.matches(path)
     }
@@ -1436,7 +1405,7 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
         val filterState = hiddenFilterState()
         val policy = viewerPresentationPolicy()
         val hasPolicyChanged = mRequestedHiddenMediaState != filterState || mRequestedPagerPolicy != policy
-        val explicitTarget = if (intent.action == Intent.ACTION_VIEW) ArrayList(mMediaFiles) else null
+        val explicitTarget = if (isExplicitViewTarget()) ArrayList(mMediaFiles) else null
         val isRandomSorting = config.getFolderSorting(mDirectory) and SORT_BY_RANDOM != 0
         val canReuseRandomOrder = !hasPolicyChanged && isRandomSorting && !isExternalIntent()
         if (canReuseRandomOrder && explicitTarget == null) {

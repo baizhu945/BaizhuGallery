@@ -80,6 +80,7 @@ import org.fossifymigration.baizhu.gallery.extensions.mediaDB
 import org.fossifymigration.baizhu.gallery.extensions.openPath
 import org.fossifymigration.baizhu.gallery.extensions.openRecycleBin
 import org.fossifymigration.baizhu.gallery.extensions.restoreRecycleBinPaths
+import org.fossifymigration.baizhu.gallery.extensions.showHiddenOnlyAccessNotice
 import org.fossifymigration.baizhu.gallery.extensions.showRecycleBinEmptyingDialog
 import org.fossifymigration.baizhu.gallery.extensions.showRestoreConfirmationDialog
 import org.fossifymigration.baizhu.gallery.extensions.toggleHiddenOnly
@@ -316,9 +317,8 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
     override fun onStop() {
         super.onStop()
 
-        if (config.temporarilyShowHidden || config.tempSkipDeleteConfirmation) {
+        if (config.tempSkipDeleteConfirmation) {
             mTempShowHiddenHandler.postDelayed({
-                config.temporarilyShowHidden = false
                 config.tempSkipDeleteConfirmation = false
                 config.tempSkipRecycleBin = false
             }, SHOW_TEMP_HIDDEN_DURATION)
@@ -333,7 +333,6 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
         mSearchWork.cancel()
         mPresentationWork.cancel()
         if (config.showAll && !isChangingConfigurations) {
-            config.temporarilyShowHidden = false
             config.tempSkipDeleteConfirmation = false
             config.tempSkipRecycleBin = false
             unregisterFileUpdateListener()
@@ -1211,6 +1210,11 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
     }
 
     private fun updateEmptyMediaPresentation() {
+        if (showHiddenOnlyAccessNotice(
+                binding.mediaEmptyTextPlaceholder, binding.mediaEmptyTextPlaceholder2, ::refreshHiddenFilter
+            )
+        ) return
+
         if (config.filterHiddenOnly && !config.includeOtherHidden) {
             binding.mediaEmptyTextPlaceholder.text = getString(R.string.no_my_hidden_media)
             binding.mediaEmptyTextPlaceholder2.text = getString(R.string.include_other_hidden)

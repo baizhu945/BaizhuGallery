@@ -110,6 +110,7 @@ import org.fossifymigration.baizhu.gallery.extensions.movePinnedDirectoriesToFro
 import org.fossifymigration.baizhu.gallery.extensions.openRecycleBin
 import org.fossifymigration.baizhu.gallery.extensions.removeInvalidDBDirectories
 import org.fossifymigration.baizhu.gallery.extensions.storeDirectoryItems
+import org.fossifymigration.baizhu.gallery.extensions.showHiddenOnlyAccessNotice
 import org.fossifymigration.baizhu.gallery.extensions.toggleHiddenOnly
 import org.fossifymigration.baizhu.gallery.extensions.toggleOtherHidden
 import org.fossifymigration.baizhu.gallery.extensions.tryDeleteFileDirItem
@@ -218,7 +219,6 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
         appLaunched(BuildConfig.APPLICATION_ID)
 
         if (savedInstanceState == null) {
-            config.temporarilyShowHidden = false
             config.temporarilyShowExcluded = false
             config.tempSkipDeleteConfirmation = false
             config.tempSkipRecycleBin = false
@@ -387,9 +387,8 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
     override fun onStop() {
         super.onStop()
 
-        if (config.temporarilyShowHidden || config.tempSkipDeleteConfirmation || config.temporarilyShowExcluded) {
+        if (config.tempSkipDeleteConfirmation || config.temporarilyShowExcluded) {
             mTempShowHiddenHandler.postDelayed({
-                config.temporarilyShowHidden = false
                 config.temporarilyShowExcluded = false
                 config.tempSkipDeleteConfirmation = false
                 config.tempSkipRecycleBin = false
@@ -402,7 +401,6 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
     override fun onDestroy() {
         super.onDestroy()
         if (!isChangingConfigurations) {
-            config.temporarilyShowHidden = false
             config.temporarilyShowExcluded = false
             config.tempSkipDeleteConfirmation = false
             config.tempSkipRecycleBin = false
@@ -1495,6 +1493,11 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
     private fun checkPlaceholderVisibility(dirs: ArrayList<Directory>) {
         binding.directoriesEmptyPlaceholder.beVisibleIf(dirs.isEmpty() && mLoadedInitialPhotos)
         binding.directoriesEmptyPlaceholder2.beVisibleIf(dirs.isEmpty() && mLoadedInitialPhotos)
+
+        if (dirs.isEmpty() && showHiddenOnlyAccessNotice(
+                binding.directoriesEmptyPlaceholder, binding.directoriesEmptyPlaceholder2, ::refreshHiddenFilter
+            )
+        ) return
 
         if (dirs.isEmpty() && config.filterHiddenOnly && !config.includeOtherHidden) {
             binding.directoriesEmptyPlaceholder.text = getString(R.string.no_my_hidden_media)

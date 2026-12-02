@@ -53,4 +53,5 @@ fun main() {
     check(!hiddenRequest.isCurrent(2, hidden.copy(registryRevision = 2)))
     check(!hiddenRequest.isCurrent(2, hidden.copy(hasStorageAccess = false)))
     println("PASS: scoped hidden visibility, explicit grants, and stale publication rejection")
+    testHiddenAccessSession()
 }
