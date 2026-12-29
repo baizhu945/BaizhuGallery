@@ -38,6 +38,7 @@ jobs:
           bash tests/hidden-media-filter/run.sh
           bash tests/hidden-refresh/run.sh
           bash tests/bulk-operations/run.sh
+          bash tests/gif-previews/run.sh
       - name: Test Commons compatibility guards
         run: |
           set -euo pipefail

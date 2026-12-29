@@ -685,6 +685,11 @@ fun Context.loadImage(
             roundCorners = roundCorners,
             signature = signature
         )
+    } else if (type == TYPE_GIFS) {
+        loadGifThumbnail(
+            path, target, animateGifs, cropThumbnails, roundCorners, signature,
+            skipMemoryCacheAtPaths?.contains(path) == true, onError
+        )
     } else {
         loadImageBase(
             path = path,

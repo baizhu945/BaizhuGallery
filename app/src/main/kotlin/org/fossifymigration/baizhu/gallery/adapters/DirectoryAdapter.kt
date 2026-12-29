@@ -1024,7 +1024,8 @@ class DirectoryAdapter(
                     roundCorners = roundedCorners,
                     signature = signature,
                     onError = {
-                        if (imageKeys[dirThumbnail] == imageKey) {
+                        if (imageKeys[dirThumbnail] === imageKey) {
+                            if (thumbnailType == TYPE_GIFS) imageKeys.remove(dirThumbnail)
                             dirThumbnail.scaleType = ImageView.ScaleType.CENTER
                             dirThumbnail.setImageDrawable(
                                 AppCompatResources.getDrawable(activity, R.drawable.ic_vector_warning_colored)

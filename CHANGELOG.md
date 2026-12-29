@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.15.3]
+### Fixed
+- Limit animated GIF thumbnail decoding to reduce memory failures in dense grids. Heavy or failed animated previews fall back to a sampled first frame without changing full-screen playback.
+- Retry failed GIF thumbnails on a later bind; keep the warning for files whose still preview cannot be decoded.
+
 ## [1.15.2]
 ### Fixed
 - Keep Hidden only authorized across in-app navigation, including opening a GIF and returning to a GIF-only album.

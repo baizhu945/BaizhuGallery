@@ -1,0 +1,1 @@
+Fixed dense GIF thumbnail loading under memory pressure. Large or failed animation previews use a sampled first frame; smaller GIFs can still animate, and fullscreen playback is unchanged. A genuinely unreadable file still shows a warning.

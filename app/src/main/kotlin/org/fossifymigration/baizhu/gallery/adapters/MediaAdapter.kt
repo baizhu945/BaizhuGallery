@@ -791,7 +791,9 @@ class MediaAdapter(
                     signature = medium.getKey(),
                     skipMemoryCacheAtPaths = rotatedImagePaths,
                     onError = {
-                        if (imageKeys[mediumThumbnail] == imageKey) {
+                        if (imageKeys[mediumThumbnail] === imageKey) {
+                            // Retain successful loads, not a transient GIF decode failure.
+                            if (medium.type == TYPE_GIFS) imageKeys.remove(mediumThumbnail)
                             mediumThumbnail.scaleType = ImageView.ScaleType.CENTER
                             mediumThumbnail.setImageDrawable(
                                 AppCompatResources.getDrawable(activity, R.drawable.ic_vector_warning_colored)
